@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alfred Nolte Wissen</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="KI-gestützte Wissensdatenbank mit Sprachsuche und intelligenten Antworten" />
+    <meta name="theme-color" content="#3b82f6" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Alfred Nolte" />
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest-minimal.json?v=20250613-minimal" />
+    
+    <!-- Favicons -->
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+    
+    <!-- Service Worker Registration -->
+    <script>
+      // Service Worker Registration für PWA-Installation
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', async () => {
+          try {
+            const registration = await navigator.serviceWorker.register('/sw.js', {
+              scope: '/'
+            });
+            
+            console.log('[PWA] Service Worker registriert:', registration.scope);
+            
+            // Update verfügbar
+            registration.addEventListener('updatefound', () => {
+              const newWorker = registration.installing;
+              if (newWorker) {
+                newWorker.addEventListener('statechange', () => {
+                  if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                    console.log('[PWA] Update verfügbar - Seite neu laden für neue Version');
+                    // Optional: User über Update informieren
+                  }
+                });
+              }
+            });
+            
+          } catch (error) {
+            console.warn('[PWA] Service Worker Registration fehlgeschlagen:', error);
+          }
+        });
+      }
+      
+      // PWA Installation Handler
+      let deferredPrompt;
+      let isInstallPromptAvailable = false;
+      
+      window.addEventListener('beforeinstallprompt', (e) => {
+        console.log('[PWA] Installation prompt verfügbar');
+        e.preventDefault();
+        deferredPrompt = e;
+        isInstallPromptAvailable = true;
+        
+        // Custom Install Button zeigen (falls vorhanden)
+        const installButton = document.getElementById('install-button');
+        if (installButton) {
+          installButton.style.display = 'block';
+        }
+      });
+      
+      // Installation abgeschlossen
+      window.addEventListener('appinstalled', (evt) => {
+        console.log('[PWA] App wurde installiert');
+        isInstallPromptAvailable = false;
+        deferredPrompt = null;
+        
+        // Install Button verstecken
+        const installButton = document.getElementById('install-button');
+        if (installButton) {
+          installButton.style.display = 'none';
+        }
+      });
+      
+      // Globale Install-Funktion für Custom Button
+      window.installPWA = async function() {
+        if (deferredPrompt && isInstallPromptAvailable) {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          console.log('[PWA] Installation choice:', outcome);
+          
+          if (outcome === 'accepted') {
+            deferredPrompt = null;
+            isInstallPromptAvailable = false;
+          }
+        } else {
+          console.log('[PWA] Installation nicht verfügbar');
+          alert('App-Installation ist nur in unterstützten Browsern verfügbar.');
+        }
+      };
+      
+      // iOS Installation Hint
+      function isIOS() {
+        return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      }
+      
+      function isStandalone() {
+        return window.matchMedia('(display-mode: standalone)').matches || 
+               window.navigator.standalone === true;
+      }
+      
+      // iOS Standalone-Check
+      if (isIOS() && !isStandalone()) {
+        console.log('[PWA] iOS detected - Teilen → Zum Startbildschirm verfügbar');
+      }
+    </script>
+  </body>
+</html>

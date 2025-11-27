@@ -1,0 +1,28 @@
+# Alfred Nolte PWA - Health Check Fix
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Root package.json für Backend
+COPY package*.json ./
+
+# Backend Dependencies installieren
+RUN npm ci --only=production
+
+# Server-Code kopieren
+COPY server.js ./
+
+# Frontend Build kopieren
+COPY app/dist ./app/dist
+
+# Upload-Verzeichnis erstellen
+RUN mkdir -p /uploads/incoming /uploads/processed
+
+# Port 80 für Web-Traffic
+EXPOSE 80
+
+# Einfacher Health Check ohne curl
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3   CMD node -e "require('http').get('http://localhost:80/', (res) => { process.exit(res.statusCode === 200 || res.statusCode === 404 ? 0 : 1) })"
+
+# Root server.js starten
+CMD ["node", "server.js"]

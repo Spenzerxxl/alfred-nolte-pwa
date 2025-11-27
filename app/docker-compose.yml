@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  mobile-rag-pwa:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mobile-rag-pwa
+    restart: unless-stopped
+    networks:
+      - coolify
+
+networks:
+  coolify:
+    external: true

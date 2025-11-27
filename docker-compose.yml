@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  app:
+    image: alfred-nolte-pwa:latest
+    container_name: alfred-nolte-pwa-app
+    ports:
+      - 80:80
+    networks:
+      - coolify
+    restart: unless-stopped
+    labels:
+      - coolify.managed=true
+
+networks:
+  coolify:
+    external: true
